@@ -23,12 +23,34 @@ def output_dir() -> str:
     return os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
 
 
+def validate_entry(path: str) -> str:
+    """Round-trip validation: re-read the written file and enforce the gate.
+
+    Returns the entry text. Raises ValueError if any gate limit fails.
+    """
+    with open(path, "r", encoding="utf-8", newline="") as fh:
+        text = fh.read()
+    if not 1 <= len(text) <= 250:
+        raise ValueError(f"entry length {len(text)} outside 1-250 characters")
+    if not text.strip():
+        raise ValueError("entry is only whitespace")
+    if "\n" in text:
+        raise ValueError("entry must be a single line")
+    sentences = [s for s in text.split(". ") if s.strip()]
+    if len(sentences) > 2:
+        raise ValueError(f"entry has more than two sentences: {len(sentences)}")
+    if text != ENTRY:
+        raise ValueError("round-trip mismatch: file differs from ENTRY")
+    return text
+
+
 def main() -> None:
     out_dir = output_dir()
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(ENTRY)
+    validate_entry(path)
 
 
 if __name__ == "__main__":
